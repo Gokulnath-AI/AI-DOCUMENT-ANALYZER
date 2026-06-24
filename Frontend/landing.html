@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocMind AI — Intelligent Document Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body, html { overflow: hidden; }
+
+        .landing-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            z-index: 2;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .landing-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 2rem;
+            z-index: 20;
+        }
+
+        .landing-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-hero);
+            text-decoration: none;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-signin-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 0.55rem 1.25rem;
+            border-radius: 50px;
+            background: rgba(255,255,255,0.25);
+            border: 1px solid rgba(255,255,255,0.4);
+            backdrop-filter: blur(10px);
+            color: var(--text-main);
+            font-size: 0.88rem;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        body.dark-mode .nav-signin-btn {
+            background: rgba(15,23,42,0.4);
+            border-color: rgba(51,65,85,0.4);
+        }
+
+        .nav-signin-btn:hover { background: rgba(255,255,255,0.4); }
+        .nav-signin-btn svg { width: 14px; height: 14px; }
+
+        .nav-theme-btn {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(10px);
+            color: var(--icon-color);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+
+        .nav-theme-btn:hover { color: var(--primary); background: rgba(255,255,255,0.35); }
+        .nav-theme-btn svg { width: 16px; height: 16px; }
+
+        body.dark-mode .nav-theme-btn {
+            background: rgba(15,23,42,0.5);
+            border-color: rgba(51,65,85,0.4);
+        }
+
+        .landing-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 14px;
+            border-radius: 50px;
+            background: rgba(37,99,235,0.1);
+            border: 1px solid rgba(37,99,235,0.2);
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 1.75rem;
+        }
+
+        body.dark-mode .landing-eyebrow {
+            background: rgba(96,165,250,0.1);
+            border-color: rgba(96,165,250,0.2);
+        }
+
+        .landing-eyebrow svg { width: 12px; height: 12px; }
+
+        .landing-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.8rem, 7vw, 5.5rem);
+            font-weight: 700;
+            color: var(--text-hero);
+            line-height: 1.1;
+            letter-spacing: -1px;
+            margin-bottom: 1.25rem;
+            max-width: 820px;
+        }
+
+        .landing-title .accent {
+            color: var(--primary);
+            font-style: italic;
+        }
+
+        .landing-subtitle {
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            color: var(--text-muted);
+            max-width: 500px;
+            line-height: 1.65;
+            margin-bottom: 2.75rem;
+        }
+
+        .landing-ctas {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-hero {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 0.9rem 2.25rem;
+            border-radius: 50px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 8px 30px var(--primary-glow);
+            transition: all 0.28s cubic-bezier(0.25,0.8,0.25,1);
+        }
+
+        .btn-hero:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 12px 40px var(--primary-glow); }
+        .btn-hero svg { width: 18px; height: 18px; }
+
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 0.9rem 2rem;
+            border-radius: 50px;
+            background: rgba(255,255,255,0.2);
+            border: 1.5px solid rgba(255,255,255,0.45);
+            backdrop-filter: blur(10px);
+            color: var(--text-main);
+            font-size: 1rem;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.28s ease;
+        }
+
+        body.dark-mode .btn-outline {
+            background: rgba(15,23,42,0.35);
+            border-color: rgba(51,65,85,0.5);
+        }
+
+        .btn-outline:hover { background: rgba(255,255,255,0.35); transform: translateY(-2px); }
+        .btn-outline svg { width: 18px; height: 18px; }
+
+        .user-greeting {
+            display: none;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(203,213,225,0.6);
+            border-radius: 16px;
+            padding: 0.6rem 1.2rem;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        body.dark-mode .user-greeting {
+            background: rgba(15,23,42,0.7);
+            border-color: rgba(51,65,85,0.4);
+        }
+
+        .user-greeting strong { color: var(--primary); }
+    </style>
+</head>
+<body class="light-mode">
+
+    <!-- Preloader -->
+    <div id="preloader">
+        <div class="preloader-glass">
+            <div class="preloader-logo">DocMind AI</div>
+            <div class="preloader-bar-bg">
+                <div class="preloader-bar-fill" id="preloader-fill"></div>
+            </div>
+            <div class="preloader-status" id="preloader-text">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Background -->
+    <div id="bg-canvas-container"><canvas id="bg-canvas"></canvas></div>
+    <div id="bg-overlay"></div>
+
+    <!-- Nav -->
+    <nav class="landing-nav">
+        <span class="landing-logo">DocMind AI</span>
+        <div class="nav-right">
+            <a href="login.html" class="nav-signin-btn">
+                <i data-lucide="log-in"></i> Sign In
+            </a>
+            <button class="nav-theme-btn" id="theme-toggle">
+                <i data-lucide="sun" id="theme-icon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="landing-layout">
+        <div class="landing-eyebrow">
+            <i data-lucide="sparkles"></i>
+            Powered by Gemini 2.5 Flash
+        </div>
+
+        <h1 class="landing-title">
+            Analyse any document<br>
+            <span class="accent">in seconds</span>
+        </h1>
+
+        <p class="landing-subtitle">
+            Upload PDFs, contracts, reports, or research papers — get instant professional analysis with key findings, risks, and actionable recommendations.
+        </p>
+
+        <!-- If logged in, show greeting -->
+        <div class="user-greeting" id="user-greeting">
+            Welcome back, <strong id="user-email-display"></strong>
+        </div>
+
+        <div class="landing-ctas" id="cta-group">
+            <a href="login.html" class="btn-hero" id="cta-main">
+                <i data-lucide="rocket"></i>
+                Get Started Free
+            </a>
+            <a href="login.html" class="btn-outline" id="cta-secondary">
+                <i data-lucide="log-in"></i>
+                Sign In
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+        if (window.lucide) window.lucide.createIcons();
+
+        const CONFIG = { totalFrames: 211, frameDelay: 1000/24, framePrefix: 'ezgif-frame-', frameExtension: '.jpg' };
+        const state = { frames: [], currentFrame: 0, isPlaying: false };
+        const canvas = document.getElementById("bg-canvas");
+        const ctx = canvas.getContext("2d");
+
+        // Check if already logged in → update UI
+        const user = await getUser();
+        if (user) {
+            document.getElementById("user-greeting").style.display = "block";
+            document.getElementById("user-email-display").textContent = user.email;
+            document.getElementById("cta-main").href = "index.html";
+            document.getElementById("cta-main").innerHTML = '<i data-lucide="message-circle"></i> Open App';
+            document.getElementById("cta-secondary").style.display = "none";
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // Theme
+        const themeBtn = document.getElementById("theme-toggle");
+        const themeIcon = document.getElementById("theme-icon");
+        themeBtn.addEventListener("click", () => {
+            document.body.classList.toggle("dark-mode");
+            document.body.classList.toggle("light-mode");
+            const isDark = document.body.classList.contains("dark-mode");
+            themeIcon.setAttribute("data-lucide", isDark ? "moon" : "sun");
+            if (window.lucide) window.lucide.createIcons();
+        });
+
+        function padZero(n, s) { let r = n+""; while(r.length<s) r="0"+r; return r; }
+
+        function preloadFrames() {
+            return new Promise(resolve => {
+                let done = 0;
+                for (let i = 1; i <= CONFIG.totalFrames; i++) {
+                    const img = new Image();
+                    img.src = 'ezgif-652eebf2b56dce0f-jpg/' + CONFIG.framePrefix + padZero(i,3) + CONFIG.frameExtension;
+                    img.onload = img.onerror = () => {
+                        done++;
+                        document.getElementById("preloader-fill").style.width = Math.round(done/CONFIG.totalFrames*100)+'%';
+                        document.getElementById("preloader-text").textContent = `Loading... ${Math.round(done/CONFIG.totalFrames*100)}%`;
+                        if (done === CONFIG.totalFrames) resolve();
+                    };
+                    state.frames.push(img);
+                }
+            });
+        }
+
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resizeCanvas(); window.addEventListener("resize", resizeCanvas);
+
+        function renderFrame() {
+            const img = state.frames[state.currentFrame];
+            if (!img?.complete) return;
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            const cr=canvas.width/canvas.height, ir=img.width/img.height;
+            let dw,dh,ox,oy;
+            if(cr>ir){dw=canvas.width;dh=dw/ir;ox=0;oy=(canvas.height-dh)/2;}
+            else{dh=canvas.height;dw=dh*ir;oy=0;ox=(canvas.width-dw)/2;}
+            ctx.drawImage(img,ox,oy,dw,dh);
+        }
+
+        let lastT=0;
+        function loop(t) {
+            if(!state.isPlaying) return;
+            if(!lastT) lastT=t;
+            if(t-lastT >= CONFIG.frameDelay) {
+                state.currentFrame=(state.currentFrame+1)%CONFIG.totalFrames;
+                renderFrame();
+                lastT=t-(t-lastT)%CONFIG.frameDelay;
+            }
+            requestAnimationFrame(loop);
+        }
+
+        preloadFrames().then(() => {
+            setTimeout(() => {
+                const pre = document.getElementById("preloader");
+                pre.style.opacity="0";
+                setTimeout(() => { pre.style.display="none"; state.isPlaying=true; requestAnimationFrame(loop); }, 600);
+            }, 300);
+        });
+    });
+    </script>
+</body>
+</html>

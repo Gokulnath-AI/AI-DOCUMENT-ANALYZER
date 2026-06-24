@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocMind AI — Document Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="light-mode">
+
+    <!-- Preloader -->
+    <div id="preloader">
+        <div class="preloader-glass">
+            <div class="preloader-logo">DocMind AI</div>
+            <div class="preloader-bar-bg">
+                <div class="preloader-bar-fill" id="preloader-fill"></div>
+            </div>
+            <div class="preloader-status" id="preloader-text">Loading interface...</div>
+        </div>
+    </div>
+
+    <!-- Background -->
+    <div id="bg-canvas-container"><canvas id="bg-canvas"></canvas></div>
+    <div id="bg-overlay"></div>
+
+    <!-- ── History Side Panel ── -->
+    <div class="history-panel" id="history-panel">
+        <div class="history-panel-header">
+            <span class="history-panel-title">Chat History</span>
+            <button class="history-close-btn" id="history-close-btn"><i data-lucide="x"></i></button>
+        </div>
+        <button class="new-chat-btn" id="new-chat-btn">
+            <i data-lucide="plus"></i> New Chat
+        </button>
+        <div class="history-list" id="history-list">
+            <div class="history-loading"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+        </div>
+    </div>
+
+    <!-- ── Documents Side Panel ── -->
+    <div class="history-panel" id="docs-panel" style="left:auto;right:0;border-right:none;border-left:1px solid var(--glass-border);transform:translateX(100%);">
+        <div class="history-panel-header">
+            <span class="history-panel-title">My Documents</span>
+            <button class="history-close-btn" id="docs-close-btn"><i data-lucide="x"></i></button>
+        </div>
+        <div class="history-list" id="docs-list">
+            <div class="history-loading"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+        </div>
+    </div>
+
+    <div class="history-backdrop" id="history-backdrop"></div>
+
+    <!-- ── Settings Drawer (Fixed overlay) ── -->
+    <div class="settings-drawer" id="settings-drawer">
+        <div class="drawer-header">
+            <span class="drawer-title">Analysis Settings</span>
+            <button class="close-drawer-btn" id="close-drawer"><i data-lucide="x"></i></button>
+        </div>
+        <div class="drawer-grid">
+            <div class="setting-item">
+                <div class="setting-label-row">
+                    <label for="temp-slider">Detail Level</label>
+                    <span id="temp-val">0.7</span>
+                </div>
+                <input type="range" id="temp-slider" min="0" max="1" step="0.1" value="0.7">
+            </div>
+            <div class="setting-item">
+                <div class="setting-label-row">
+                    <label for="length-slider">Output Length</label>
+                    <span id="length-val">512</span>
+                </div>
+                <input type="range" id="length-slider" min="64" max="2048" step="64" value="512">
+            </div>
+            <div class="setting-item full-width">
+                <label>Analysis Mode</label>
+                <div class="mode-chips">
+                    <button class="mode-chip active" data-mode="balanced">Balanced</button>
+                    <button class="mode-chip" data-mode="precise">Precise</button>
+                    <button class="mode-chip" data-mode="creative">In-depth</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── App Layout ── -->
+    <div class="app-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <a href="landing.html" class="sidebar-icon" title="Home">
+                    <i data-lucide="home"></i>
+                </a>
+                <button class="sidebar-icon active" title="Chat" id="nav-chat">
+                    <i data-lucide="message-circle"></i>
+                </button>
+                <button class="sidebar-icon" title="Chat History" id="nav-history">
+                    <i data-lucide="history"></i>
+                </button>
+                <button class="sidebar-icon" title="My Documents" id="nav-docs">
+                    <i data-lucide="folder-open"></i>
+                </button>
+            </div>
+            <div class="sidebar-bottom">
+                <button class="sidebar-icon" id="signout-btn" title="Sign Out">
+                    <i data-lucide="log-out"></i>
+                </button>
+                <button class="sidebar-icon theme-toggle-btn" id="theme-toggle" title="Toggle Dark/Light Mode">
+                    <i data-lucide="sun" id="theme-icon"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <!-- Editable chat title -->
+                    <div class="chat-title-wrapper" id="chat-title-wrapper" style="display:none;">
+                        <span class="chat-title-display" id="chat-title-display">New Chat</span>
+                        <button class="chat-title-edit-btn" id="chat-title-edit-btn" title="Rename chat">
+                            <i data-lucide="pencil"></i>
+                        </button>
+                    </div>
+                    <span class="app-logo" id="app-logo-text">DocMind AI</span>
+                </div>
+                <div class="header-right">
+                    <div class="user-chip" id="user-chip">
+                        <i data-lucide="user"></i>
+                        <span id="user-email-short"></span>
+                    </div>
+                    <button class="header-btn" id="header-history-btn" title="Chat History">
+                        <i data-lucide="history"></i>
+                    </button>
+                    <button class="header-btn" id="header-docs-btn" title="My Documents">
+                        <i data-lucide="folder-open"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="workspace-container" id="workspace">
+                <section class="hero-section" id="hero-section">
+                    <h1 class="hero-title">Analyse any document<br><em>instantly</em></h1>
+                    <p class="hero-subtitle">Upload a PDF, report, or contract — get professional analysis with key findings, risks, and recommendations.</p>
+                </section>
+
+                <div class="chat-container-panel" id="chat-panel">
+                    <div class="chat-messages-area" id="chat-messages"></div>
+                    <div class="chat-input-wrapper">
+                        <div class="attachment-preview" id="attachment-preview" style="display:none;">
+                            <span class="attachment-icon"><i data-lucide="file-text"></i></span>
+                            <span class="attachment-name" id="attachment-name"></span>
+                            <button class="attachment-remove" id="attachment-remove"><i data-lucide="x"></i></button>
+                        </div>
+                        <input type="file" id="file-input" accept=".pdf,.csv,.txt,.md,.json,.xml,.log" style="display:none;">
+                        <div class="textarea-container">
+                            <textarea id="chat-input" rows="1" placeholder="Ask a question or upload a document to analyse…" autocomplete="off"></textarea>
+                        </div>
+                        <div class="chat-controls-bar">
+                            <div class="controls-left">
+                                <button class="control-btn" id="settings-btn" title="Analysis Settings">
+                                    <i data-lucide="sliders-horizontal"></i>
+                                </button>
+                            </div>
+                            <div class="controls-right">
+                                <button class="control-btn" id="attach-btn" title="Upload Document">
+                                    <i data-lucide="paperclip"></i>
+                                </button>
+                                <button class="send-btn" id="send-btn" title="Analyse">
+                                    <i data-lucide="arrow-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="suggestion-chips-container" id="chips-container">
+                    <button class="suggestion-chip" data-prompt="Summarise this document and extract the key findings.">
+                        Summarise & extract key findings
+                    </button>
+                    <button class="suggestion-chip" data-prompt="Identify the risks, red flags, and important clauses in this document.">
+                        Identify risks & red flags
+                    </button>
+                    <button class="suggestion-chip" data-prompt="List all action items and recommendations from this document.">
+                        Action items & recommendations
+                    </button>
+                </div>
+            </div>
+
+            <footer class="footer-bar">
+                <p>DocMind AI can make mistakes. Always verify critical information.</p>
+            </footer>
+        </main>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
